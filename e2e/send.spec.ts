@@ -67,6 +67,38 @@ test("send validation errors block review", async ({ page, baseURL }) => {
   expect(horizon.submissions()).toBe(0);
 });
 
+test("percentage shortcuts derive amounts from the selected spendable balance", async ({
+  page,
+  baseURL,
+}) => {
+  const horizon = await mockHorizon(page, new URL(baseURL!).origin);
+  await createWalletViaUi(page);
+  await openSend(page);
+
+  const amount = page.getByLabel("Amount");
+  for (const [label, expected] of [
+    ["25% of 9998.5 is 2499.625", "2499.625"],
+    ["50% of 9998.5 is 4999.25", "4999.25"],
+    ["75% of 9998.5 is 7498.875", "7498.875"],
+  ]) {
+    await page.getByRole("button", { name: label }).click();
+    await expect(amount).toHaveValue(expected);
+  }
+
+  await page.getByLabel("Asset").selectOption(`TEST:${TEST_ISSUER}`);
+  for (const [label, expected] of [
+    ["25% of 25.5 is 6.375", "6.375"],
+    ["50% of 25.5 is 12.75", "12.75"],
+    ["75% of 25.5 is 19.125", "19.125"],
+  ]) {
+    await page.getByRole("button", { name: label }).click();
+    await expect(amount).toHaveValue(expected);
+  }
+
+  expect(horizon.submissions()).toBe(0);
+  expect(horizon.unexpectedHorizon).toEqual([]);
+});
+
 test("review shows fee, back keeps the form, confirm submits (mocked)", async ({
   page,
   baseURL,
