@@ -34,7 +34,7 @@ function exactAmount(value: unknown, field: string, optional = false): string | 
     if (optional) return null;
     throw new AssetStatsError(`Horizon did not return ${field}.`);
   }
-  if (typeof value !== "string" || !/^-?\d+(?:\.\d+)?$/.test(value)) {
+  if (typeof value !== "string" || !/^\d+(?:\.\d{1,7})?$/.test(value)) {
     throw new AssetStatsError(`Horizon returned an invalid ${field} amount.`);
   }
   return value;
@@ -92,7 +92,17 @@ export async function loadAssetStats(
     if (records.length === 0) {
       return { kind: "not-found" };
     }
-    return { kind: "found", stats: normalizeAssetStats(records[0]) };
+    const record = records[0];
+    if (
+      !isRecord(record) ||
+      record.asset_code !== assetCode ||
+      record.asset_issuer !== assetIssuer
+    ) {
+      throw new AssetStatsError(
+        "Horizon returned asset data for a different code or issuer."
+      );
+    }
+    return { kind: "found", stats: normalizeAssetStats(record) };
   } catch (error) {
     if (horizonStatus(error) === 404) return { kind: "not-found" };
     if (error instanceof AssetStatsError) throw error;

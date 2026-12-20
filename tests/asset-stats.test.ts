@@ -89,6 +89,26 @@ describe("normalizeAssetStats", () => {
       })
     ).toThrow(AssetStatsError);
   });
+
+  it.each(["-1", "1.12345678"])("rejects invalid %s supply amounts", (amount) => {
+    expect(() =>
+      normalizeAssetStats({
+        amount,
+        num_accounts: 1,
+        balances: {},
+      })
+    ).toThrow(AssetStatsError);
+  });
+
+  it.each(["-1", "1.12345678"])("rejects invalid %s breakdown amounts", (amount) => {
+    expect(() =>
+      normalizeAssetStats({
+        amount: "1",
+        num_accounts: 1,
+        balances: { authorized: amount },
+      })
+    ).toThrow(AssetStatsError);
+  });
 });
 
 describe("loadAssetStats", () => {
@@ -96,6 +116,8 @@ describe("loadAssetStats", () => {
     mockCall.mockResolvedValue({
       records: [
         {
+          asset_code: "USD",
+          asset_issuer: ISSUER,
           amount: "7.1234567",
           num_accounts: 1,
           balances: { authorized: "7.1234567" },
@@ -126,6 +148,24 @@ describe("loadAssetStats", () => {
     await expect(loadAssetStats("EMPTY", ISSUER)).resolves.toEqual({
       kind: "not-found",
     });
+  });
+
+  it("rejects a response record that does not match the requested code and issuer", async () => {
+    mockCall.mockResolvedValue({
+      records: [
+        {
+          asset_code: "USD",
+          asset_issuer: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHG",
+          amount: "7",
+          num_accounts: 1,
+          balances: {},
+        },
+      ],
+    });
+
+    await expect(loadAssetStats("USD", ISSUER)).rejects.toThrow(
+      "Horizon returned asset data for a different code or issuer."
+    );
   });
 
   it("maps request failures to a readable asset statistics error", async () => {

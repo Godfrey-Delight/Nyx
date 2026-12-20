@@ -66,6 +66,7 @@ export function AssetDetail({
   onClose,
 }: AssetDetailProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef(0);
   const [result, setResult] = useState<AssetStatsResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -74,20 +75,23 @@ export function AssetDetail({
 
   const refresh = useCallback(async () => {
     if (!assetIssuer) return;
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
       const nextResult = await loadAssetStats(assetCode, assetIssuer);
+      if (requestId !== requestIdRef.current) return;
       setResult(nextResult);
       setFetchedAt(Date.now());
     } catch (cause) {
+      if (requestId !== requestIdRef.current) return;
       setError(
         cause instanceof Error
           ? cause.message
           : "Could not load asset statistics. Try again."
       );
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, [assetCode, assetIssuer]);
 
@@ -104,6 +108,7 @@ export function AssetDetail({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches Horizon data on mount
     if (assetIssuer) void refresh();
+    else requestIdRef.current++;
   }, [assetIssuer, refresh]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {

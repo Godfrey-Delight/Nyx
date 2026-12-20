@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Card, CardTitle } from "./ui/Card";
 import { Badge } from "./ui/Badge";
+import { AssetDetail } from "./AssetDetail";
 import { useWallet } from "./WalletProvider";
 import { compareAmounts, stroopsToAmount } from "../lib/stellar/validation";
 import { stellarConfig } from "../lib/stellar/config";
@@ -14,6 +15,7 @@ import {
   requestFriendbotFunding,
   type FriendbotOutcome,
 } from "../lib/stellar/friendbot";
+import type { Balance } from "../lib/stellar/account";
 
 type FundingState = "idle" | "requesting" | "confirming" | "funded" | "failed";
 
@@ -37,6 +39,7 @@ export function BalanceList() {
   } = useWallet();
   const [funding, setFunding] = useState<FundingState>("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<Balance | null>(null);
   const aliveRef = useRef(true);
   const busyRef = useRef(false);
   const runRef = useRef(0);
@@ -198,6 +201,14 @@ export function BalanceList() {
                     </p>
                     <p className="text-xs text-dim">of {b.total} total</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAsset(b)}
+                    className="text-xs font-medium text-blush-600 hover:text-blush-700"
+                    aria-label={`View ${isXlm ? "XLM" : b.assetCode} asset details`}
+                  >
+                    Details
+                  </button>
                 </div>
                 {assetBreakdown && (
                   <details className="mt-1">
