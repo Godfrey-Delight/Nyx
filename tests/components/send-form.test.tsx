@@ -76,6 +76,18 @@ describe("SendForm", () => {
     expect(h.text()).toContain("1.5 XLM minimum balance");
   });
 
+  it("derives percentage shortcuts from the spendable balance", async () => {
+    await h.render(<SendForm />);
+    const amount = h.byLabel("Amount");
+
+    await click(h.button("25%"));
+    expect(amount.value).toBe("24.625");
+    await click(h.button("50%"));
+    expect(amount.value).toBe("49.25");
+    await click(h.button("75%"));
+    expect(amount.value).toBe("73.875");
+  });
+
   it("invalid address blocks review with an announced error", async () => {
     await h.render(<SendForm />);
     await typeInto(h.byLabel("Destination address"), "not-an-address");
